@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AiMakeware Arduino Lab</title>
+  <style>
+    :root {
+      --bg:
+        radial-gradient(circle at 10% 20%, rgba(255, 194, 102, 0.35), transparent 28%),
+        radial-gradient(circle at 88% 12%, rgba(68, 134, 255, 0.2), transparent 24%),
+        linear-gradient(160deg, #f7eed9 0%, #d6e5ef 48%, #bdd0da 100%);
+      --panel: rgba(255, 255, 255, 0.82);
+      --panel-strong: rgba(255, 255, 255, 0.92);
+      --text: #162430;
+      --muted: #55616d;
+      --accent: #cb5d00;
+      --accent-strong: #9c4600;
+      --line: rgba(22, 36, 48, 0.1);
+      --ok: #1f8f5f;
+      --danger: #c83d3d;
+      --shadow: 0 24px 80px rgba(22, 36, 48, 0.18);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    .shell { width: min(1500px, calc(100vw - 24px)); margin: 12px auto; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 14px; }
+    .panel { background: var(--panel); backdrop-filter: blur(12px); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, 0.4); }
+    .left { padding: 18px; display: grid; gap: 14px; align-content: start; }
+    .right { padding: 14px; display: grid; gap: 6px; align-content: start; }
+    .hero, .section { background: var(--panel-strong); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
+    .hero { padding: 18px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 244, 227, 0.9)); }
+    .top-nav { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .nav-link { display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(22, 36, 48, 0.12); color: var(--muted); text-decoration: none; background: rgba(255, 255, 255, 0.65); }
+    .nav-link.active { color: white; background: var(--accent); border-color: transparent; }
+    .eyebrow { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 44px); line-height: 1.02; }
+    h2 { margin: 0 0 12px; }
+    p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row.one { grid-template-columns: 1fr; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    select, input, button, textarea { width: 100%; border: 1px solid rgba(22, 36, 48, 0.12); border-radius: 10px; padding: 6px 10px; font: inherit; }
+    button { cursor: pointer; font-weight: 700; font-size: 12px; line-height: 1.05; background: #edf2f6; color: var(--text); min-height: 30px; }
+    button.primary { background: var(--accent); color: white; }
+    button.danger { background: #f6dddd; color: #9f2525; }
+    button.warn { background: #f8eddc; color: #915000; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { padding: 12px 14px; border-radius: 16px; background: rgba(22, 36, 48, 0.04); }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .stat-value { font-size: 15px; font-weight: 700; word-break: break-word; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 999px; background: rgba(31, 143, 95, 0.12); color: var(--ok); font-weight: 700; font-size: 13px; }
+    .chip.offline { background: rgba(200, 61, 61, 0.12); color: var(--danger); }
+    .toolbar { display: grid; grid-template-columns: repeat(5, minmax(0, 140px)); gap: 8px; justify-content: start; align-items: center; min-height: 34px; }
+    .toolbar button { height: 30px; min-height: 30px; padding: 0 10px; font-size: 11px; line-height: 1.1; white-space: nowrap; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; min-height: calc(100vh - 38px); margin-top: -4px; }
+    #blocklyArea { position: relative; min-height: 760px; overflow: hidden; border-radius: 22px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(232, 240, 245, 0.9)); border: 1px solid var(--line); }
+    #blocklyDiv { position: absolute; inset: 0; }
+    .sidebar { display: grid; gap: 14px; align-content: start; }
+    .monitor-list, .log { background: rgba(22, 36, 48, 0.04); border-radius: 16px; padding: 12px; min-height: 120px; }
+    .monitor-item { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(22, 36, 48, 0.08); }
+    .monitor-item:last-child { border-bottom: 0; }
+    .monitor-value { font-weight: 700; color: var(--accent-strong); }
+    .log { font-family: Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; max-height: 260px; overflow: auto; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+    @media (max-width: 1100px) { .shell { grid-template-columns: 1fr; } .split { grid-template-columns: 1fr; } #blocklyArea { min-height: 560px; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="panel left">
+      <section class="hero">
+        <nav class="top-nav">
+          <a class="nav-link active" href="/">Arduino Lab</a>
+        </nav>
+        <div class="eyebrow">AiMakeware Arduino Lab</div>
+        <h1>AI MAKEWARE</h1>
+        <p>브라우저에서 UNO 제어는 Web Serial로, 펌웨어 업로드와 복구는 서버의 `arduino-cli` 관리 기능으로 실행합니다.</p>
+      </section>
+
+      <section class="section">
+        <h2>펌웨어 관리</h2>
+        <div class="row one">
+          <div>
+            <label for="firmwareProject">프로젝트</label>
+            <select id="firmwareProject"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="firmwarePort">업로드 포트</label>
+            <select id="firmwarePort"></select>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button id="refreshPortsBtn">포트 새로고침</button>
+          </div>
+        </div>
+        <div class="row">
+          <button id="compileFirmwareBtn">블록 코드 컴파일</button>
+          <button id="uploadFirmwareBtn" class="primary">블록 코드 업로드</button>
+        </div>
+        <div class="row one">
+          <button id="recoverFirmwareBtn" class="warn">실시간 제어 펌웨어 업로드</button>
+        </div>
+        <div class="status-grid">
+          <div class="stat"><div class="stat-label">선택한 FQBN</div><div id="firmwareFqbn" class="stat-value">확인 중...</div></div>
+          <div class="stat"><div class="stat-label">상태</div><div id="firmwareJobState" class="stat-value">대기</div></div>
+        </div>
+        <div class="hint">블록 코드 업로드는 보드가 단독으로 실행하는 스케치를 올립니다. 업로드 후 Web Serial 실시간 제어로 돌아가려면 실시간 제어 펌웨어를 다시 업로드하세요.</div>
+      </section>
+
+      <section class="section">
+        <h2>UNO 실시간 제어</h2>
+        <div class="row">
+          <button id="connectBtn" class="primary">COM 포트 선택</button>
+          <button id="disconnectBtn" class="danger" disabled>연결 해제</button>
+        </div>
+        <div id="serialChip" class="chip offline">연결 안 됨</div>
+        <div class="status-grid" style="margin-top: 12px;">
+          <div class="stat"><div class="stat-label">Port</div><div id="portInfo" class="stat-value">선택 전</div></div>
+          <div class="stat"><div class="stat-label">Mode</div><div id="modeInfo" class="stat-value">확인 전</div></div>
+          <div class="stat"><div class="stat-label">Firmware</div><div id="firmwareInfo" class="stat-value">확인 전</div></div>
+          <div class="stat"><div class="stat-label">Last Response</div><div id="lastResponse" class="stat-value">없음</div></div>
+          <div class="stat"><div class="stat-label">Program</div><div id="runState" class="stat-value">대기</div></div>
+        </div>
+        <div class="hint">Arduino IDE 시리얼 모니터는 닫아 두어야 합니다. 처음 연결 시 UNO 자동 리셋 때문에 2초 정도 기다립니다.</div>
+      </section>
+
+      <section class="section">
+        <h2>수동 입출력</h2>
+        <div class="row">
+          <div>
+            <label for="pinModePin">디지털 핀</label>
+            <select id="pinModePin"></select>
+          </div>
+          <div>
+            <label for="pinModeValue">모드</label>
+            <select id="pinModeValue">
+              <option>OUTPUT</option>
+              <option>INPUT</option>
+              <option>INPUT_PULLUP</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button id="applyModeBtn">핀 모드 적용</button>
+          <button id="readDigitalBtn">디지털 읽기</button>
+        </div>
+        <div class="row">
+          <button id="writeHighBtn" class="primary">HIGH 쓰기</button>
+          <button id="writeLowBtn">LOW 쓰기</button>
+        </div>
+        <div class="row">
+          <div>
+            <label for="pwmPin">PWM 핀</label>
+            <select id="pwmPin"></select>
+          </div>
+          <div>
+            <label for="pwmValue">PWM 값</label>
+            <input id="pwmValue" type="number" min="0" max="255" value="128">
+          </div>
+        </div>
+        <div class="row">
+          <button id="applyPwmBtn">PWM 출력</button>
+          <div></div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="servoPin">서보 핀</label>
+            <select id="servoPin"></select>
+          </div>
+          <div>
+            <label for="servoAngle">서보 각도</label>
+            <input id="servoAngle" type="number" min="0" max="180" value="90">
+          </div>
+        </div>
+        <div class="row">
+          <button id="applyServoBtn" class="primary">서보 이동</button>
+          <div></div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="motorSelect">DC모터</label>
+            <select id="motorSelect"></select>
+          </div>
+          <div>
+            <label for="motorDirection">방향</label>
+            <select id="motorDirection"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="motorSpeed">속도</label>
+            <input id="motorSpeed" type="number" min="0" max="255" value="255">
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button id="applyMotorBtn" class="primary">DC모터 실행</button>
+          </div>
+        </div>
+        <div class="row one">
+          <button id="stopMotorBtn" class="danger">선택 모터 정지</button>
+        </div>
+        <div class="hint">모터 핀: 1번 D5/D6, 2번 D12/D13, 3번 D8/D9, 4번 D10/D11. UNO의 D12/D13은 PWM이 아니어서 모터2 속도는 0이면 정지, 1 이상이면 ON으로 동작합니다.</div>
+        <div class="row">
+          <div>
+            <label for="analogPin">아날로그 핀</label>
+            <select id="analogPin"></select>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button id="readAnalogBtn">아날로그 읽기</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="panel right">
+      <div class="toolbar">
+        <button id="runBtn" class="primary">블록 실행</button>
+        <button id="stopBtn" class="danger" disabled>실행 중지</button>
+        <button id="saveBtn">블록 저장</button>
+        <button id="loadBtn">블록 불러오기</button>
+        <button id="clearBtn">작업공간 비우기</button>
+      </div>
+      <div class="split">
+        <section id="blocklyArea"><div id="blocklyDiv"></div></section>
+        <aside class="sidebar">
+          <section class="section">
+            <h2>센서 모니터</h2>
+            <div class="row">
+              <div>
+                <label for="monitorType">종류</label>
+                <select id="monitorType">
+                  <option value="analog">Analog</option>
+                  <option value="digital">Digital</option>
+                </select>
+              </div>
+              <div>
+                <label for="monitorPin">핀</label>
+                <select id="monitorPin"></select>
+              </div>
+            </div>
+            <div class="row">
+              <button id="addMonitorBtn">모니터 추가</button>
+              <button id="refreshMonitorBtn">즉시 갱신</button>
+            </div>
+            <div id="monitorList" class="monitor-list"></div>
+          </section>
+          <section class="section">
+            <h2>생성된 코드</h2>
+            <textarea id="generatedCode" rows="12" readonly></textarea>
+          </section>
+          <section class="section">
+            <h2>로그</h2>
+            <div id="logView" class="log"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <xml id="toolbox" style="display: none">
+    <category name="실행" colour="#cb5d00">
+      <block type="arduino_pin_mode"></block>
+      <block type="arduino_digital_write"></block>
+      <block type="arduino_pwm_write"></block>
+      <block type="arduino_servo_write">
+        <value name="ANGLE"><shadow type="math_number"><field name="NUM">90</field></shadow></value>
+      </block>
+      <block type="arduino_dc_motor">
+        <value name="SPEED"><shadow type="math_number"><field name="NUM">255</field></shadow></value>
+      </block>
+      <block type="arduino_wait_ms"></block>
+    </category>
+    <category name="센서" colour="#2b8a68">
+      <block type="arduino_digital_read"></block>
+      <block type="arduino_analog_read"></block>
+    </category>
+    <category name="제어" colour="#5b67a5">
+      <block type="controls_repeat_ext">
+        <value name="TIMES"><shadow type="math_number"><field name="NUM">5</field></shadow></value>
+      </block>
+      <block type="controls_if"></block>
+    </category>
+    <category name="논리" colour="#9d4edd">
+      <block type="logic_compare"></block>
+      <block type="logic_boolean"></block>
+      <block type="logic_operation"></block>
+    </category>
+    <category name="수학" colour="#3f88c5">
+      <block type="math_number"></block>
+      <block type="math_arithmetic"></block>
+      <block type="math_modulo"></block>
+      <block type="math_random_int"></block>
+    </category>
+    <category name="변수" custom="VARIABLE" colour="#7d5ba6"></category>
+  </xml>
+  <input id="workspaceFileInput" type="file" accept=".json,application/json" style="display:none">
+
+  <script src="https://unpkg.com/blockly/blockly.min.js"></script>
+  <script src="https://unpkg.com/blockly/blocks_compressed.js"></script>
+  <script src="https://unpkg.com/blockly/javascript_compressed.js"></script>
+  <script src="/arduino-lab.js"></script>
+</body>
+</html>
